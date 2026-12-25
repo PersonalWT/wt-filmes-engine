@@ -29,7 +29,7 @@ def make_audio(ep):
             run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono","-t","0.35","-q:a","9","-acodec","libmp3lame",str(pause)])
             audio_parts.append(pause); t+=.35
     concat=OUT/"audio_concat.txt"
-    concat.write_text("".join("file '"+p.name+"'
+    concat.write_text("".join("file '" + str(p.resolve()) + "'\\n" for p in audio_parts),encoding="utf-8")
 " for p in audio_parts),encoding="utf-8")
     run(["ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",str(concat),"-c:a","aac","-b:a","128k",str(OUT/"audio.m4a")])
     return timeline,t
