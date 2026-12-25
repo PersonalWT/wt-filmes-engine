@@ -1,0 +1,8 @@
+{
+  "alzira": {"nome":"Dona Alzira","idade":72,"pele":"#D99A73","cabelo":"#E8E3D8","cabelo_estilo":"coque","camisa":"#287A45","calca":"#6A4936","sapato":"#3A302B","acessorio":"oculos","papel":"senhora fitness"},
+  "segunda": {"nome":"Segunda","idade":39,"pele":"#B97850","cabelo":"#171313","cabelo_estilo":"curto","camisa":"#E5B51C","calca":"#343434","sapato":"#262626","acessorio":"luvas","papel":"aluno iniciante"},
+  "milagrosa": {"nome":"Milagrosa","idade":45,"pele":"#C9855D","cabelo":"#402317","cabelo_estilo":"cacheado","camisa":"#E94D91","calca":"#E9E2D8","sapato":"#E7D9CB","acessorio":"celular","papel":"aluna comunicativa"},
+  "especialista": {"nome":"Especialista","idade":29,"pele":"#D69A72","cabelo":"#30231D","cabelo_estilo":"curto","camisa":"#1769B0","calca":"#252B3C","sapato":"#20232A","acessorio":"oculos_fone","papel":"especialista fitness"},
+  "competitivo": {"nome":"Competitivo","idade":26,"pele":"#B97850","cabelo":"#211713","cabelo_estilo":"espetado","camisa":"#D9362B","calca":"#242424","sapato":"#E8E8E8","acessorio":"munhequeira","papel":"atleta competitivo"},
+  "wellington": {"nome":"Wellington","idade":30,"pele":"#C98B68","cabelo":"#30241F","cabelo_estilo":"curto","camisa":"#171717","calca":"#242424","sapato":"#292929","acessorio":"logo_wt","papel":"personal trainer"}
+}
