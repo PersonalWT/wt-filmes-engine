@@ -1,0 +1,17 @@
+{
+  "titulo":"O primeiro treino de Dona Alzira",
+  "cenario":"academia",
+  "fps":12,
+  "largura":540,
+  "altura":960,
+  "personagens":[
+    {"id":"alzira","x":-1.1},
+    {"id":"wellington","x":1.1}
+  ],
+  "falas":[
+    {"quem":"wellington","texto":"Dona Alzira, hoje vamos começar com um agachamento leve.","expressao":"feliz","acao":"falar","camera":"aberta"},
+    {"quem":"alzira","texto":"Leve? Meu filho, eu vim treinar, não passear!","expressao":"surpreso","acao":"falar","camera":"close"},
+    {"quem":"wellington","texto":"Então vamos fazer com calma e técnica.","expressao":"neutro","acao":"apontar","camera":"aberta"},
+    {"quem":"alzira","texto":"Pode marcar o tempo. Eu estou pronta!","expressao":"feliz","acao":"agachar","camera":"close"}
+  ]
+}
