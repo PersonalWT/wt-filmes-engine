@@ -1,88 +1,156 @@
-name: Renderizar episódio
+name: WT FILMES — Render CPU
 
 on:
   push:
     branches: [producao]
-    paths: ["engine/**", "episodios/**", "assets/**", ".github/workflows/render.yml"]
+    paths:
+      - "src/**"
+      - "assets/**"
+      - "episodios/**"
+      - ".github/workflows/render.yml"
   workflow_dispatch:
     inputs:
       episodio:
-        description: Arquivo do episódio
-        default: episodios/ep001.json
+        description: Caminho do JSON do episódio
+        required: true
+        default: episodios/ep002.exemplo.json
+        type: string
+      publicar_release:
+        description: Criar também um GitHub Release com o MP4
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
-  group: render-${{ github.ref }}
-  cancel-in-progress: true
+  group: wt-filmes-render-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 300
     env:
-      EPISODIO: ${{ inputs.episodio || 'episodios/ep001.json' }}
+      EPISODIO: ${{ inputs.episodio || 'episodios/ep002.exemplo.json' }}
       GH_TOKEN: ${{ github.token }}
-      BLENDER_URL: https://download.blender.org/release/Blender4.5/blender-4.5.0-linux-x64.tar.xz
+      BASE44_WEBHOOK_URL: ${{ vars.BASE44_WEBHOOK_URL }}
+      WT_ENGINE_SECRET: ${{ secrets.WT_ENGINE_SECRET }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
-      - name: Preparar pastas
-        run: mkdir -p saida publicar
-
-      - name: Validar episódio e testar o motor
+      - name: Instalar Blender, FFmpeg e dependências
         run: |
-          set -o pipefail
-          pip install -q numpy 2>&1 | tee -a publicar/log.txt
-          python engine/validar.py "$EPISODIO" 2>&1 | tee -a publicar/log.txt
-          python -m unittest discover -s tests 2>&1 | tee -a publicar/log.txt
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install edge-tts
 
-      - name: Instalar programas
+      - name: Conferir ferramentas
         run: |
-          set -o pipefail
-          {
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq espeak-ng ffmpeg fonts-dejavu-core libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0
-            pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-            pip install -q kokoro soundfile
-            curl -fsSL "$BLENDER_URL" -o /tmp/blender.tar.xz
-            mkdir -p /tmp/blender && tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
-            gh release download -R DanielSWolf/rhubarb-lip-sync -p '*Linux*.zip' -O /tmp/rhubarb.zip
-            unzip -q /tmp/rhubarb.zip -d /tmp/rhubarb
-            dirname "$(find /tmp/rhubarb -type f -name rhubarb | head -1)" >> "$GITHUB_PATH"
-            echo /tmp/blender >> "$GITHUB_PATH"
-          } 2>&1 | tee -a publicar/log.txt
+          blender --version | head -n 2
+          ffmpeg -version | head -n 1
+          edge-tts --version
 
-      - name: Vozes e boca
+      - name: Gerar personagens 3D se necessário
         run: |
-          set -o pipefail
-          python engine/vozes.py "$EPISODIO" saida 2>&1 | tee -a publicar/log.txt
-          cp saida/audio.wav saida/linha_do_tempo.json publicar/
+          set -euo pipefail
+          mkdir -p caracteres saida
+          missing=0
+          for id in alzira segunda milagrosa especialista competitivo wellington; do
+            test -s "caracteres/$id.blend" || missing=1
+          done
+          if [ "$missing" -eq 1 ]; then
+            blender --background --python-exit-code 1 --python src/gerar_personagens.py
+          else
+            echo "Os seis modelos .blend já existem; geração ignorada."
+          fi
+          for id in alzira segunda milagrosa especialista competitivo wellington; do
+            test -s "caracteres/$id.blend"
+          done
 
-      - name: Prévia (uma imagem por fala)
+      - name: Validar JSON do episódio
         run: |
-          set -o pipefail
-          blender -b --python-exit-code 1 -P engine/render.py -- saida previa 2>&1 | grep -v '^Fra:' | tee -a publicar/log.txt
-          cp -r saida/previa publicar/
-          bash engine/publicar.sh
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p=Path(os.environ["EPISODIO"])
+          if not p.is_file(): raise SystemExit(f"Episódio não encontrado: {p}")
+          ep=json.loads(p.read_text(encoding="utf-8"))
+          allowed={"alzira","segunda","milagrosa","especialista","competitivo","wellington"}
+          roster={x["id"] for x in ep.get("personagens",[])}
+          if not roster: raise SystemExit("O JSON precisa listar personagens.")
+          if not roster <= allowed: raise SystemExit(f"IDs não cadastrados: {roster-allowed}")
+          if not ep.get("falas"): raise SystemExit("O episódio precisa ter falas.")
+          for i,line in enumerate(ep["falas"],1):
+              if line.get("quem") not in roster: raise SystemExit(f"Fala {i}: personagem não está no elenco.")
+              if not line.get("texto","").strip(): raise SystemExit(f"Fala {i}: texto vazio.")
+          print(f"JSON válido: {p} | {len(roster)} personagem(ns) | {len(ep['falas'])} falas")
+          PY
 
-      - name: Vídeo completo
+      - name: Renderizar vozes, animação e MP4
         run: |
-          set -o pipefail
-          blender -b --python-exit-code 1 -P engine/render.py -- saida video 2>&1 | grep -E 'QUADRO|Error|Traceback|File ' | tee -a publicar/log.txt
-          python engine/montar.py saida publicar/episodio.mp4 2>&1 | tail -20 | tee -a publicar/log.txt
+          set -euo pipefail
+          blender --background --threads 2 --python-exit-code 1 --python src/render_episodio.py -- "$EPISODIO"
 
-      - name: Publicar resultados
+      - name: Verificar MP4
+        id: video
+        run: |
+          set -euo pipefail
+          VIDEO="saida/$(basename "$EPISODIO" .json).mp4"
+          test -s "$VIDEO"
+          ffprobe -v error -show_entries format=duration,size -of json "$VIDEO"
+          echo "video=$VIDEO" >> "$GITHUB_OUTPUT"
+
+      - name: Criar GitHub Release (opcional)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar_release }}
+        run: |
+          set -euo pipefail
+          TAG="render-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.video.outputs.video }}" --title "WT FILMES — ${EPISODIO}" --notes "Render automático do WT FILMES. Workflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+      - name: Notificar Base44
         if: always()
-        run: bash engine/publicar.sh
+        env:
+          JOB_STATUS: ${{ job.status }}
+          VIDEO_PATH: ${{ steps.video.outputs.video }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE44_WEBHOOK_URL" ] || [ -z "$WT_ENGINE_SECRET" ]; then
+            echo "::warning::Notificação Base44 ignorada. Configure a variável BASE44_WEBHOOK_URL e o secret WT_ENGINE_SECRET."
+            exit 0
+          fi
+          python - <<'PY' > /tmp/wt-payload.json
+          import json, os
+          print(json.dumps({
+            "event":"episode.render.finished",
+            "status":os.environ.get("JOB_STATUS","unknown"),
+            "episode":os.environ.get("EPISODIO"),
+            "video_path":os.environ.get("VIDEO_PATH",""),
+            "repository":os.environ.get("GITHUB_REPOSITORY"),
+            "run_id":os.environ.get("GITHUB_RUN_ID"),
+            "run_url":os.environ.get("GITHUB_SERVER_URL","")+"/"+os.environ.get("GITHUB_REPOSITORY","")+"/actions/runs/"+os.environ.get("GITHUB_RUN_ID","")
+          }))
+          PY
+          curl --fail-with-body --silent --show-error --max-time 20             -H "Authorization: Bearer ${WT_ENGINE_SECRET}"             -H "Content-Type: application/json"             --data-binary @/tmp/wt-payload.json             "$BASE44_WEBHOOK_URL"
 
-      - uses: actions/upload-artifact@v4
+      - name: Disponibilizar vídeo e modelos como Artifact
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: resultados
-          path: publicar
-          retention-days: 3
+          name: wt-filmes-${{ github.run_number }}
+          path: |
+            saida/*.mp4
+            caracteres/*.blend
+          if-no-files-found: warn
+          retention-days: 14
