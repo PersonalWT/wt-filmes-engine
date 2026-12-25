@@ -1,0 +1,19 @@
+{
+  "titulo": "O bolo sumiu",
+  "cenario": "sala",
+  "fps": 12,
+  "largura": 540,
+  "altura": 960,
+  "personagens": [
+    {"id": "bia", "x": -0.72},
+    {"id": "tonho", "x": 0.72}
+  ],
+  "falas": [
+    {"quem": "bia", "texto": "Tonho! Cadê o bolo que estava em cima da mesa?", "expressao": "surpreso", "gesto": "apontar", "camera": "aberta"},
+    {"quem": "tonho", "texto": "Bolo? Que bolo? Eu não vi bolo nenhum.", "expressao": "surpreso", "gesto": "explicar", "camera": "close"},
+    {"quem": "bia", "texto": "Então por que tem cobertura no seu nariz?", "expressao": "bravo", "gesto": "apontar", "camera": "close"},
+    {"quem": "tonho", "texto": "Ah... isso aqui? Deve ser protetor solar de chocolate.", "expressao": "feliz", "gesto": "pensar", "camera": "close"},
+    {"quem": "bia", "texto": "Era o bolo do seu próprio aniversário!", "expressao": "triste", "gesto": "explicar", "camera": "aberta"},
+    {"quem": "tonho", "texto": "Meu aniversário? Então tava uma delícia, obrigado!", "expressao": "feliz", "gesto": "pular", "camera": "aberta"}
+  ]
+}

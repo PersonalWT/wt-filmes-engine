@@ -1,0 +1,12 @@
+{
+  "bia": {
+    "nome": "Bia", "voz": "pf_dora", "velocidade": 1.05,
+    "pele": "#C98A5E", "cabelo": "#3B2016", "penteado": "coques",
+    "camisa": "#F25C78", "calca": "#35507A", "sapato": "#F4F1EA"
+  },
+  "tonho": {
+    "nome": "Tonho", "voz": "pm_alex", "velocidade": 1.0,
+    "pele": "#E8B48A", "cabelo": "#1D1B1A", "penteado": "topete",
+    "camisa": "#2FA36B", "calca": "#54463A", "sapato": "#2B2B2B"
+  }
+}

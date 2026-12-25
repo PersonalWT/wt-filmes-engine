@@ -1,0 +1,88 @@
+name: Renderizar episódio
+
+on:
+  push:
+    branches: [producao]
+    paths: ["engine/**", "episodios/**", "assets/**", ".github/workflows/render.yml"]
+  workflow_dispatch:
+    inputs:
+      episodio:
+        description: Arquivo do episódio
+        default: episodios/ep001.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      EPISODIO: ${{ inputs.episodio || 'episodios/ep001.json' }}
+      GH_TOKEN: ${{ github.token }}
+      BLENDER_URL: https://download.blender.org/release/Blender4.5/blender-4.5.0-linux-x64.tar.xz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Preparar pastas
+        run: mkdir -p saida publicar
+
+      - name: Validar episódio e testar o motor
+        run: |
+          set -o pipefail
+          pip install -q numpy 2>&1 | tee -a publicar/log.txt
+          python engine/validar.py "$EPISODIO" 2>&1 | tee -a publicar/log.txt
+          python -m unittest discover -s tests 2>&1 | tee -a publicar/log.txt
+
+      - name: Instalar programas
+        run: |
+          set -o pipefail
+          {
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq espeak-ng ffmpeg fonts-dejavu-core libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0
+            pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+            pip install -q kokoro soundfile
+            curl -fsSL "$BLENDER_URL" -o /tmp/blender.tar.xz
+            mkdir -p /tmp/blender && tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+            gh release download -R DanielSWolf/rhubarb-lip-sync -p '*Linux*.zip' -O /tmp/rhubarb.zip
+            unzip -q /tmp/rhubarb.zip -d /tmp/rhubarb
+            dirname "$(find /tmp/rhubarb -type f -name rhubarb | head -1)" >> "$GITHUB_PATH"
+            echo /tmp/blender >> "$GITHUB_PATH"
+          } 2>&1 | tee -a publicar/log.txt
+
+      - name: Vozes e boca
+        run: |
+          set -o pipefail
+          python engine/vozes.py "$EPISODIO" saida 2>&1 | tee -a publicar/log.txt
+          cp saida/audio.wav saida/linha_do_tempo.json publicar/
+
+      - name: Prévia (uma imagem por fala)
+        run: |
+          set -o pipefail
+          blender -b --python-exit-code 1 -P engine/render.py -- saida previa 2>&1 | grep -v '^Fra:' | tee -a publicar/log.txt
+          cp -r saida/previa publicar/
+          bash engine/publicar.sh
+
+      - name: Vídeo completo
+        run: |
+          set -o pipefail
+          blender -b --python-exit-code 1 -P engine/render.py -- saida video 2>&1 | grep -E 'QUADRO|Error|Traceback|File ' | tee -a publicar/log.txt
+          python engine/montar.py saida publicar/episodio.mp4 2>&1 | tail -20 | tee -a publicar/log.txt
+
+      - name: Publicar resultados
+        if: always()
+        run: bash engine/publicar.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados
+          path: publicar
+          retention-days: 3
