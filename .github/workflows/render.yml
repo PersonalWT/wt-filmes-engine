@@ -15,11 +15,6 @@ on:
         required: true
         default: episodios/ep002.json
         type: string
-      publicar_release:
-        description: Criar também um GitHub Release com o MP4
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: write
@@ -36,7 +31,7 @@ jobs:
     env:
       EPISODIO: ${{ inputs.episodio || '' }}
       GH_TOKEN: ${{ github.token }}
-      BASE44_WEBHOOK_URL: ${{ vars.BASE44_WEBHOOK_URL }}
+      WT_APP_URL: ${{ secrets.WT_APP_URL }}
       WT_ENGINE_SECRET: ${{ secrets.WT_ENGINE_SECRET }}
     steps:
       - name: Baixar código
@@ -55,27 +50,15 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install edge-tts
 
-      - name: Conferir ferramentas
-        run: |
-          blender --version | head -n 2
-          ffmpeg -version | head -n 1
-          edge-tts --version
-
       - name: Selecionar episódio
         run: |
           set -euo pipefail
-          EPISODIO="${EPISODIO:-}"
           if [ -z "$EPISODIO" ]; then
             CHANGED="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" | grep -E '^episodios/ep[0-9]{3}\.json$' | head -n 1 || true)"
-            if [ -n "$CHANGED" ]; then
-              EPISODIO="$CHANGED"
-            else
-              EPISODIO="$(find episodios -maxdepth 1 -type f -regextype posix-extended -regex '.*/ep[0-9]{3}\.json' | sort | tail -n 1)"
-            fi
+            EPISODIO="$CHANGED"
           fi
           test -n "$EPISODIO"
           echo "EPISODIO=$EPISODIO" >> "$GITHUB_ENV"
-          echo "Episódio selecionado: $EPISODIO"
 
       - name: Validar JSON do episódio
         run: |
@@ -83,17 +66,14 @@ jobs:
           import json, os
           from pathlib import Path
           p=Path(os.environ["EPISODIO"])
-          if not p.is_file(): raise SystemExit(f"Episódio não encontrado: {p}")
           ep=json.loads(p.read_text(encoding="utf-8"))
           allowed={"alzira","segunda","milagrosa","especialista","competitivo","wellington"}
           roster={x["id"] for x in ep.get("personagens",[])}
-          if not roster: raise SystemExit("O JSON precisa listar personagens.")
-          if not roster <= allowed: raise SystemExit(f"IDs não cadastrados: {roster-allowed}")
-          if not ep.get("falas"): raise SystemExit("O episódio precisa ter falas.")
+          if not roster or not roster <= allowed: raise SystemExit(f"Elenco inválido: {roster}")
+          if not ep.get("falas"): raise SystemExit("Episódio sem falas.")
           for i,line in enumerate(ep["falas"],1):
-              if line.get("quem") not in roster: raise SystemExit(f"Fala {i}: personagem não está no elenco.")
+              if line.get("quem") not in roster: raise SystemExit(f"Fala {i}: personagem fora do elenco.")
               if not line.get("texto","").strip(): raise SystemExit(f"Fala {i}: texto vazio.")
-          print(f"JSON válido: {p} | {len(roster)} personagem(ns) | {len(ep['falas'])} falas")
           PY
 
       - name: Gerar personagens 3D se necessário
@@ -106,17 +86,11 @@ jobs:
           done
           if [ "$missing" -eq 1 ]; then
             blender --background --python-exit-code 1 --python src/gerar_personagens.py
-          else
-            echo "Os seis modelos .blend já existem; geração ignorada."
           fi
-          for id in alzira segunda milagrosa especialista competitivo wellington; do
-            test -s "caracteres/$id.blend"
-          done
+          for id in alzira segunda milagrosa especialista competitivo wellington; do test -s "caracteres/$id.blend"; done
 
-      - name: Renderizar vozes, animação e MP4
-        run: |
-          set -euo pipefail
-          blender --background --threads 2 --python-exit-code 1 --python src/render_episodio.py -- "$EPISODIO"
+      - name: Renderizar episódio
+        run: blender --background --threads 2 --python-exit-code 1 --python src/render_episodio.py -- "$EPISODIO"
 
       - name: Verificar MP4
         id: video
@@ -127,41 +101,16 @@ jobs:
           ffprobe -v error -show_entries format=duration,size -of json "$VIDEO"
           echo "video=$VIDEO" >> "$GITHUB_OUTPUT"
 
-      - name: Criar GitHub Release (opcional)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar_release }}
+      - name: Publicar MP4 em GitHub Release
+        if: success()
+        id: release
         run: |
           set -euo pipefail
-          TAG="render-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.video.outputs.video }}" --title "WT FILMES — ${EPISODIO}" --notes "Render automático. Workflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-
-      - name: Notificar Base44
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-          VIDEO_PATH: ${{ steps.video.outputs.video }}
-        run: |
-          set -euo pipefail
-          if [ -z "$BASE44_WEBHOOK_URL" ] || [ -z "$WT_ENGINE_SECRET" ]; then
-            echo "::warning::Notificação Base44 ignorada. Configure BASE44_WEBHOOK_URL (Actions Variable) e WT_ENGINE_SECRET (Actions Secret)."
-            exit 0
-          fi
-          python - <<'PY' > /tmp/wt-payload.json
-          import json, os
-          print(json.dumps({
-            "event":"episode.render.finished",
-            "status":os.environ.get("JOB_STATUS","unknown"),
-            "episode":os.environ.get("EPISODIO"),
-            "video_path":os.environ.get("VIDEO_PATH",""),
-            "repository":os.environ.get("GITHUB_REPOSITORY"),
-            "run_id":os.environ.get("GITHUB_RUN_ID"),
-            "run_url":os.environ.get("GITHUB_SERVER_URL","")+"/"+os.environ.get("GITHUB_REPOSITORY","")+"/actions/runs/"+os.environ.get("GITHUB_RUN_ID","")
-          }))
-          PY
-          curl --fail-with-body --silent --show-error --max-time 20 \
-            -H "Authorization: Bearer ${WT_ENGINE_SECRET}" \
-            -H "Content-Type: application/json" \
-            --data-binary @/tmp/wt-payload.json \
-            "$BASE44_WEBHOOK_URL"
+          TAG="episodio-${EPISODIO##*/}"
+          TAG="${TAG%.json}-run-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.video.outputs.video }}" --title "WT FILMES — $EPISODIO" --notes "Render automático: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          FILE="$(basename "${{ steps.video.outputs.video }}")"
+          echo "video_url=https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/$FILE" >> "$GITHUB_OUTPUT"
 
       - name: Disponibilizar vídeo e modelos como Artifact
         if: always()
@@ -173,3 +122,34 @@ jobs:
             caracteres/*.blend
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Avisar o WT FILMES
+        if: always()
+        env:
+          VIDEO_URL: ${{ steps.release.outputs.video_url }}
+          RENDER_OUTCOME: ${{ steps.video.outcome }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WT_APP_URL" ] || [ -z "$WT_ENGINE_SECRET" ]; then
+            echo "::warning::Configure WT_APP_URL e WT_ENGINE_SECRET em Settings > Secrets and variables > Actions."
+            exit 0
+          fi
+          JOB_ID="$(python3 -c "import json,os; print(json.load(open(os.environ['EPISODIO'],encoding='utf-8')).get('job_id',''))")"
+          if [ -z "$JOB_ID" ]; then
+            echo "::warning::O JSON não contém job_id; não há job do Base44 para atualizar."
+            exit 0
+          fi
+          if [ "$RENDER_OUTCOME" = "success" ] && [ -n "$VIDEO_URL" ]; then
+            STATUS="concluido"
+          else
+            STATUS="falhou"
+            VIDEO_URL=""
+          fi
+          jq -n --arg job "$JOB_ID" --arg st "$STATUS" --arg v "$VIDEO_URL" \
+            --arg msg "Execução ${GITHUB_RUN_NUMBER}" \
+            --arg wf "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            '{job_id:$job,status:$st,video_url:(if $v=="" then null else $v end),mensagem:$msg,workflow_url:$wf}' \
+          | curl --fail-with-body -sS --max-time 30 -X POST "$WT_APP_URL/api/public-routes/engine-webhook" \
+              -H "Content-Type: application/json" \
+              -H "x-wt-secret: $WT_ENGINE_SECRET" \
+              --data-binary @-
