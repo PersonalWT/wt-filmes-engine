@@ -30,7 +30,6 @@ def make_audio(ep):
             audio_parts.append(pause); t+=.35
     concat=OUT/"audio_concat.txt"
     concat.write_text("".join("file '" + str(p.resolve()) + "'" + chr(10) for p in audio_parts),encoding="utf-8")
-" for p in audio_parts),encoding="utf-8")
     run(["ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",str(concat),"-c:a","aac","-b:a","128k",str(OUT/"audio.m4a")])
     return timeline,t
 def mat(name,color):
