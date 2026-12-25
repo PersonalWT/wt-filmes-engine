@@ -1,0 +1,26 @@
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+Episódio válido.
+.F
+======================================================================
+FAIL: test_todos_os_episodios_sao_validos (test_motor.TestEpisodios.test_todos_os_episodios_sao_validos)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/wt-filmes-engine/wt-filmes-engine/tests/test_motor.py", line 20, in test_todos_os_episodios_sao_validos
+    self.assertEqual(validar(ler(arquivo), personagens), [], arquivo.name)
+AssertionError: Lists differ: ['cenário desconhecido: academia', 'person[65 chars]ton'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'cenário desconhecido: academia'
+
++ []
+- ['cenário desconhecido: academia',
+-  'personagem não cadastrado: alzira',
+-  'personagem não cadastrado: wellington'] : ep002.exemplo.json
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (failures=1)
