@@ -26,7 +26,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: wt-filmes-render-\${{ github.ref }}
+  group: wt-filmes-render-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,10 +34,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     env:
-      EPISODIO: \${{ inputs.episodio || '' }}
-      GH_TOKEN: \${{ github.token }}
-      BASE44_WEBHOOK_URL: \${{ vars.BASE44_WEBHOOK_URL }}
-      WT_ENGINE_SECRET: \${{ secrets.WT_ENGINE_SECRET }}
+      EPISODIO: ${{ inputs.episodio || '' }}
+      GH_TOKEN: ${{ github.token }}
+      BASE44_WEBHOOK_URL: ${{ vars.BASE44_WEBHOOK_URL }}
+      WT_ENGINE_SECRET: ${{ secrets.WT_ENGINE_SECRET }}
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
@@ -64,7 +64,7 @@ jobs:
       - name: Selecionar episódio
         run: |
           set -euo pipefail
-          EPISODIO="\${EPISODIO:-}"
+          EPISODIO="${EPISODIO:-}"
           if [ -z "$EPISODIO" ]; then
             CHANGED="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" | grep -E '^episodios/ep[0-9]{3}\.json$' | head -n 1 || true)"
             if [ -n "$CHANGED" ]; then
@@ -128,17 +128,17 @@ jobs:
           echo "video=$VIDEO" >> "$GITHUB_OUTPUT"
 
       - name: Criar GitHub Release (opcional)
-        if: \${{ github.event_name == 'workflow_dispatch' && inputs.publicar_release }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar_release }}
         run: |
           set -euo pipefail
-          TAG="render-\${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "\${{ steps.video.outputs.video }}" --title "WT FILMES — \${EPISODIO}" --notes "Render automático. Workflow: \${GITHUB_SERVER_URL}/\${GITHUB_REPOSITORY}/actions/runs/\${GITHUB_RUN_ID}"
+          TAG="render-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.video.outputs.video }}" --title "WT FILMES — ${EPISODIO}" --notes "Render automático. Workflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
       - name: Notificar Base44
         if: always()
         env:
-          JOB_STATUS: \${{ job.status }}
-          VIDEO_PATH: \${{ steps.video.outputs.video }}
+          JOB_STATUS: ${{ job.status }}
+          VIDEO_PATH: ${{ steps.video.outputs.video }}
         run: |
           set -euo pipefail
           if [ -z "$BASE44_WEBHOOK_URL" ] || [ -z "$WT_ENGINE_SECRET" ]; then
@@ -158,7 +158,7 @@ jobs:
           }))
           PY
           curl --fail-with-body --silent --show-error --max-time 20 \
-            -H "Authorization: Bearer \${WT_ENGINE_SECRET}" \
+            -H "Authorization: Bearer ${WT_ENGINE_SECRET}" \
             -H "Content-Type: application/json" \
             --data-binary @/tmp/wt-payload.json \
             "$BASE44_WEBHOOK_URL"
@@ -167,7 +167,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wt-filmes-\${{ github.run_number }}
+          name: wt-filmes-${{ github.run_number }}
           path: |
             saida/*.mp4
             caracteres/*.blend
