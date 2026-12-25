@@ -1,23 +1,44 @@
-# wt-filmes-engine
-WT FILMES — Motor de renderização audiovisual
+# WT FILMES — Motor de renderização audiovisual
 
-Episódios 3D verticais, com personagens fixos, renderizados no GitHub Actions.
+Motor de produção de episódios 3D verticais. A branch `producao` mantém o pipeline legado (Kokoro/Rhubarb) e o pipeline novo de elenco fitness (Blender + Edge-TTS + FFmpeg).
 
-## Como fazer um episódio
-1. Copie `episodios/ep001.json` e edite as falas.
-2. Envie para a branch `producao`. O workflow começa sozinho.
-3. O resultado aparece na branch `resultados`: `previa/` (imagens), `episodio.mp4` e `log.txt`.
+## Pipeline fitness (novo)
 
-A branch `resultados` guarda só a última execução. Baixe o vídeo que quiser manter.
+- `assets/elenco_fitness.json`: cadastro visual inicial dos seis personagens.
+- `src/gerar_personagens.py`: gera um arquivo Blender independente por personagem em `caracteres/*.blend`.
+- `src/render_episodio.py`: lê JSON do episódio, gera falas Edge-TTS, importa modelos, anima ações simples, renderiza quadros em Workbench/CPU e monta MP4 com FFmpeg.
+- `episodios/ep002.json`: exemplo de episódio do novo elenco.
+- `saida/`: arquivos temporários e MP4 final (não versionados).
 
-## Opções de uma fala
-- `expressao`: neutro, feliz, triste, bravo, surpreso
-- `gesto`: nenhum, acenar, apontar, explicar, pular, pensar
-- `camera`: aberta, close
+## Como executar no GitHub Actions
 
-## Pastas
-- `assets/personagens.json`: aparência e voz de cada personagem
-- `engine/`: validação, vozes, render (Blender) e montagem (FFmpeg)
+1. Faça push de um episódio `episodios/epNNN.json` na branch `producao`, ou execute manualmente o workflow **WT FILMES — Render CPU**.
+2. O workflow instala Blender, Edge-TTS e FFmpeg.
+3. Gera os seis `.blend` se ainda não existirem no workspace.
+4. Renderiza o MP4 e disponibiliza MP4 + modelos como Artifact por 14 dias.
+5. Opcionalmente cria GitHub Release quando marcado no disparo manual.
+6. Se configurados, notifica o Base44 por webhook.
 
-## Ferramentas
-Blender, Kokoro (voz), Rhubarb Lip Sync (boca) e FFmpeg.
+### Configuração do webhook Base44
+
+- GitHub Secret: `WT_ENGINE_SECRET`
+- GitHub Actions Variable: `BASE44_WEBHOOK_URL`
+
+O endpoint deve aceitar `POST` com `Authorization: Bearer <WT_ENGINE_SECRET>` e JSON com evento, status, episódio, caminho do vídeo e URL da execução. O valor secreto nunca é armazenado no repositório. O webhook recebe o caminho/URL da execução; não recebe o binário do vídeo.
+
+## JSON do episódio
+
+Ver `episodios/ep002.json`. IDs permitidos: `alzira`, `segunda`, `milagrosa`, `especialista`, `competitivo`, `wellington`. Cada fala informa `quem`, `texto`, e opcionalmente `acao`/ `gesto`, `expressao`, `camera` e `voz`.
+
+Ações animadas inicialmente: falar, andar, treinar/agachar, acenar e apontar. Cenário fitness inicial: academia.
+
+## Pipeline legado
+
+Os arquivos `engine/`, `assets/personagens.json` e `episodios/ep001.json` foram preservados. O fluxo anterior baseado em Kokoro/Rhubarb continua separado e não é substituído pelo novo elenco fitness.
+
+## Limites reais
+
+- Edge-TTS é um serviço online: exige internet e disponibilidade do serviço; não é síntese offline.
+- GitHub-hosted runners não oferecem GPU garantida. Workbench é escolhido para renderização CPU leve, com qualidade visual mais simples que Eevee/Cycles.
+- O tempo de render depende da duração, resolução e quantidade de quadros; limites e cotas do GitHub Actions continuam aplicáveis.
+- Os modelos gerados são blocky estilizados com rig básico. São assets iniciais de produção, não personagens de animação cinematográfica final com rig facial avançado.
