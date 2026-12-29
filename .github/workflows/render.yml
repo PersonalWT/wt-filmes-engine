@@ -50,6 +50,18 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install edge-tts
 
+      - name: Validar FFmpeg e FFprobe
+        run: |
+          set -euo pipefail
+          command -v ffmpeg
+          command -v ffprobe
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q 'libx264'
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q ' aac '
+          ffmpeg -hide_banner -filters 2>/dev/null | grep -q ' scale '
+          echo "FFmpeg, FFprobe, H.264, AAC e filtro scale disponíveis."
+
       - name: Selecionar episódio
         run: |
           set -euo pipefail
