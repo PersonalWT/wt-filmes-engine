@@ -13,7 +13,7 @@ Motor de produção de episódios 3D verticais. A branch `producao` mantém o pi
 ## Como executar no GitHub Actions
 
 1. Faça push de um episódio `episodios/epNNN.json` na branch `producao`, ou execute manualmente o workflow **WT FILMES — Render CPU**.
-2. O workflow instala Blender, Edge-TTS e FFmpeg.
+2. O workflow instala Blender, Edge-TTS e FFmpeg no runner Ubuntu a cada execução (ambiente efêmero, sem instalação no computador do usuário). Uma etapa de validação confirma `ffmpeg`, `ffprobe`, encoder H.264 (`libx264`), AAC e filtro `scale` antes da renderização.
 3. Gera os seis `.blend` se ainda não existirem no workspace.
 4. Renderiza o MP4 e disponibiliza MP4 + modelos como Artifact por 14 dias.
 5. Opcionalmente cria GitHub Release quando marcado no disparo manual.
