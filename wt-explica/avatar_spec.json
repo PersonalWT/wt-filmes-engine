@@ -1,0 +1,63 @@
+{
+  "character_id": "wt_expl_avatar",
+  "style": "roblox_blocky_3d",
+  "identity": {
+    "hair": "dark brown, short, wavy swept volume",
+    "face": "friendly stylized square face, expressive dark eyebrows and brown eyes",
+    "facial_hair": "subtle short moustache and chin stubble, simplified cartoon shapes",
+    "body": "athletic blocky proportions, not exaggerated",
+    "outfit": "black polo with green WT chest mark, dark pants, black sneakers with green accents, sporty smartwatch"
+  },
+  "palette": {
+    "primary": "#65E600",
+    "secondary": "#101820",
+    "shirt": "#101010",
+    "skin": "#D99A69",
+    "hair": "#382318"
+  },
+  "rig_controls": [
+    "root",
+    "spine",
+    "head",
+    "upper_arm.L",
+    "upper_arm.R",
+    "forearm.L",
+    "forearm.R",
+    "thigh.L",
+    "thigh.R",
+    "shin.L",
+    "shin.R"
+  ],
+  "facial_controls": [
+    "jaw_open",
+    "mouth_smile",
+    "brow_left",
+    "brow_right",
+    "blink_left",
+    "blink_right"
+  ],
+  "reusable_actions": [
+    "idle",
+    "talk",
+    "point_to_camera",
+    "explain_open_hands",
+    "squat_demo",
+    "wave_goodbye"
+  ],
+  "camera_language": [
+    "push_in",
+    "orbit_short",
+    "cutaway_anatomy",
+    "side_tracking",
+    "pull_back"
+  ],
+  "output": {
+    "aspect_ratio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "video_codec": "h264",
+    "audio_codec": "aac"
+  },
+  "status": "specification_only_not_yet_rigged_or_render_validated"
+}
