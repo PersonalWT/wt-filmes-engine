@@ -1,0 +1,78 @@
+{
+  "episode_id": "wt-explica-ep001",
+  "title": "Por que seu joelho estala?",
+  "format": "vertical_short",
+  "avatar": "wt_expl_avatar",
+  "voice": {
+    "engine": "edge-tts",
+    "locale": "pt-BR",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-5%",
+    "style": "conversational_explainer"
+  },
+  "scenes": [
+    {
+      "id": "s01",
+      "duration_target_s": 5,
+      "action": "point_to_camera",
+      "camera": "push_in",
+      "speech": "Seu joelho estala? Calma: o barulho sozinho nem sempre é sinal de problema.",
+      "visual": "Avatar na academia; alerta gráfico discreto."
+    },
+    {
+      "id": "s02",
+      "duration_target_s": 7,
+      "action": "explain_open_hands",
+      "camera": "cutaway_anatomy",
+      "speech": "Esse som pode ter diferentes causas durante o movimento.",
+      "visual": "Transição para modelo 3D de joelho flexionando."
+    },
+    {
+      "id": "s03",
+      "duration_target_s": 8,
+      "action": "explain_open_hands",
+      "camera": "orbit_short",
+      "speech": "Às vezes, mudanças de pressão no líquido da articulação produzem estalos. Em outras situações, tendões e tecidos deslizam.",
+      "visual": "Animação anatômica educativa, sem sugerir lesão."
+    },
+    {
+      "id": "s04",
+      "duration_target_s": 9,
+      "action": "point_to_camera",
+      "camera": "push_in",
+      "speech": "Mas atenção: dor, inchaço, travamento, falseio ou dificuldade para apoiar a perna merecem avaliação profissional.",
+      "visual": "Ícones de alerta surgem um a um."
+    },
+    {
+      "id": "s05",
+      "duration_target_s": 8,
+      "action": "squat_demo",
+      "camera": "side_tracking",
+      "speech": "Treino de força bem orientado ajuda a desenvolver capacidade e confiança no movimento.",
+      "visual": "Avatar demonstra agachamento controlado."
+    },
+    {
+      "id": "s06",
+      "duration_target_s": 5,
+      "action": "wave_goodbye",
+      "camera": "pull_back",
+      "speech": "Siga o Studio WT para aprender a treinar forte sem se machucar.",
+      "visual": "Avatar encerra na academia com marca WT."
+    }
+  ],
+  "audio": {
+    "music": "low_volume_instrumental",
+    "sfx": [
+      "short_alert",
+      "whoosh",
+      "soft_click"
+    ],
+    "duck_music_under_voice": true
+  },
+  "deliverables": [
+    "mp4",
+    "srt",
+    "episode_json"
+  ],
+  "status": "template_not_yet_renderable"
+}
