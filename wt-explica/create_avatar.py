@@ -27,8 +27,8 @@ for x in (-.19,.19):
     parts.append(cube("Brow",(x,-.38,3.55),(.16,.04,.045),hair,.01))
 parts.append(cube("Mouth",(0,-.382,3.18),(.19,.035,.045),hair,.01))
 # limb objects, independently animated around shoulder/hip using object origins
-def limb(n,loc,dim,ma):
-    o=cube(n,loc,dim,ma); return o
+def limb(n,loc,dim,ma,bevel=0.06):
+    o=cube(n,loc,dim,ma,bevel); return o
 arms=[]
 for side in (-1,1):
     x=side*.68
@@ -62,7 +62,7 @@ for a,side in arms:
     if side==1:
         for f,ang in [(1,0),(35,0),(60,-65),(95,-55),(125,0),(150,0)]:
             a.rotation_euler.x=radians(ang); a.keyframe_insert(data_path="rotation_euler",frame=f)
-scene.render.engine='BLENDER_EEVEE_NEXT'
+scene.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items.keys() else 'BLENDER_EEVEE'
 scene.render.resolution_x=540; scene.render.resolution_y=960; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'; scene.render.film_transparent=False
 scene.world.color=(.08,.08,.08)
