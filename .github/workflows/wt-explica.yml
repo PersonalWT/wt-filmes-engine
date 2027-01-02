@@ -16,18 +16,33 @@ jobs:
           sudo apt-get install -y blender ffmpeg
           python -m pip install --upgrade pip
           pip install edge-tts
+      - name: Check tool versions
+        run: |
+          blender --version | head -n 2
+          ffmpeg -version | head -n 1
+          edge-tts --version
       - name: Generate avatar animation
         run: |
           mkdir -p output
-          WT_OUTPUT="$PWD/output" blender -b -t 2 --python-exit-code 1 --python wt-explica/create_avatar.py\n          test -s output/frame_0001.png
+          test -f wt-explica/create_avatar.py
+          WT_OUTPUT="$PWD/output" blender -b -t 2 --python-exit-code 1 --python wt-explica/create_avatar.py
+          test -s output/frame_0001.png
+          test "$(find output -maxdepth 1 -name 'frame_*.png' | wc -l)" -ge 30
       - name: Generate voice
         run: |
           edge-tts --voice pt-BR-AntonioNeural --rate=-5% --text "Seu joelho estala? Calma: o barulho sozinho nem sempre é sinal de problema. Treine com orientação e aprenda a se movimentar com confiança. Siga o Studio WT." --write-media output/voice.mp3
+          test -s output/voice.mp3
       - name: Encode vertical MP4
         run: |
-          ffmpeg -y -framerate 30 -i output/frame_%04d.png -i output/voice.mp3 -vf "scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,format=yuv420p" -c:v libx264 -preset veryfast -crf 23 -c:a aac -b:a 160k -shortest output/WT_EXPLICA_motor_teste.mp4
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of json output/WT_EXPLICA_motor_teste.mp4 > output/validation.json
-      - uses: actions/upload-artifact@v4
+          ffmpeg -y -framerate 30 -start_number 1 -i output/frame_%04d.png -i output/voice.mp3 -vf "scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,format=yuv420p" -c:v libx264 -preset veryfast -crf 23 -c:a aac -b:a 160k -shortest output/WT_EXPLICA_motor_teste.mp4
+          test -s output/WT_EXPLICA_motor_teste.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height -of json output/WT_EXPLICA_motor_teste.mp4 > output/validation.json
+          grep -q '"codec_type": "video"' output/validation.json
+          grep -q '"codec_type": "audio"' output/validation.json
+          grep -q '"width": 720' output/validation.json
+          grep -q '"height": 1280' output/validation.json
+      - name: Upload validated render
+        uses: actions/upload-artifact@v4
         with:
           name: wt-explica-motor-teste
           path: output/
