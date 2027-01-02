@@ -19,7 +19,7 @@ jobs:
       - name: Generate avatar animation
         run: |
           mkdir -p output
-          WT_OUTPUT="$PWD/output" blender -b -t 2 --python wt-explica/create_avatar.py
+          WT_OUTPUT="$PWD/output" blender -b -t 2 --python-exit-code 1 --python wt-explica/create_avatar.py\n          test -s output/frame_0001.png
       - name: Generate voice
         run: |
           edge-tts --voice pt-BR-AntonioNeural --rate=-5% --text "Seu joelho estala? Calma: o barulho sozinho nem sempre é sinal de problema. Treine com orientação e aprenda a se movimentar com confiança. Siga o Studio WT." --write-media output/voice.mp3
