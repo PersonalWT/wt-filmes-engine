@@ -30,3 +30,11 @@ Este diretório inicia um fluxo separado para o avatar fixo WT EXPLICA. O pipeli
 
 ## Estado
 Documento de arquitetura inicial. O avatar final, rig facial, lip sync e animações ainda precisam ser implementados e validados. Não considerar este diretório um renderizador funcional completo.
+
+
+## Motor executável v0.1
+Arquivos adicionados:
+- `create_avatar.py`: gera cena 3D vertical e animação blocky por keyframes.
+- `.github/workflows/wt-explica.yml`: workflow isolado para renderizar, sintetizar voz, codificar MP4 e publicar artifact.
+
+O workflow foi criado na branch `producao`. A existência do arquivo não prova que a renderização já passou; a validação depende de uma execução real no GitHub Actions.
